@@ -253,6 +253,7 @@ class fullTileCalModule {
             G4int n_layers; // number of radial layers
             G4int coarse_ro; // readout granularity
             G4bool b_place_support; // if true (false), place (hide) external support
+            G4bool b_split_phi; // if true, split scintillators into two phi halves
 
             // single-element thicknesses which define the period thickness - to be set, optional
             G4double mst_thk = 5*mm; // master thickness
@@ -354,6 +355,7 @@ class fullTileCalModule {
         G4int GetNPeriods() { return n_periods; } // number of longitudinal periods
         G4int GetNLayers() { return n_layers; } // number of radial layers
         G4int GetCoarseRO() { return coarse_ro; } // readout granularity
+        G4bool GetBSplitPhi() { return b_split_phi; }
         G4bool GetBPlaceSupport() { return b_place_support; } // if true (false), place (hide) external support
 
         // single-element thicknesses which define the period thickness - to be set, optional
@@ -432,6 +434,7 @@ class fullTileCalModule {
         G4int n_layers; // number of radial layers
         G4int coarse_ro; // readout granularity
         G4bool b_place_support; // if true (false), place (hide) external support
+        G4bool b_split_phi;
 
         // module creation logical volumes, internal (i.e. placed in the envelope) - output
         G4LogicalVolume* frontLog = nullptr;

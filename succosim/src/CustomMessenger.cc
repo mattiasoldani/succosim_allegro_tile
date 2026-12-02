@@ -83,6 +83,11 @@ CustomMessenger::CustomMessenger()
     );
 
     fMessenger->DeclareProperty(
+        "BSplitPhi", b_split_phi,
+        "if true, split scintillator tiles in phi - bool"
+    ).SetStates(G4State_PreInit);
+
+    fMessenger->DeclareProperty(
         "BPlaceSupport", b_place_support,
         "if true, place support volumes - bool"
     );

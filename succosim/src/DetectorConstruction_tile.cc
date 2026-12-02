@@ -318,6 +318,7 @@ DetectorConstruction::fullTileCalModule::fullTileCalModule(
       n_layers(config.n_layers), // number of radial layers
       coarse_ro(config.coarse_ro), // readout granularity
       b_place_support(config.b_place_support), // if true (false), place (hide) external support
+      b_split_phi(config.b_split_phi),
 
       // single-element thicknesses which define the period thickness - to be set, optional
       mst_thk(config.mst_thk), // master thickness
@@ -546,7 +547,7 @@ void DetectorConstruction::fullTileCalModule::CreateLog(){
     G4double til_hgt, til_r, til_r_rel, til_sidegap, til_thk;
     G4VisAttributes* til_col;
     G4Material* til_mat;
-    G4int q_sci = 0, q_spc = 0;
+    G4int q_sci = 0, q_fibre = 0, q_tyvek = 0, q_spc = 0;
     iperiod = 0;
 
     for (G4int j = 0; j < n_layers; j++) {
@@ -573,18 +574,25 @@ void DetectorConstruction::fullTileCalModule::CreateLog(){
                 pos_temp = G4ThreeVector(0, til_transv(i), til_r_rel);
                 new G4PVPlacement(nullptr, pos_temp, tilLogTemp, til_name, modEnvLog, false, 2*(i*n_layers+j));
                 spcLogs[q_spc++] = tilLogTemp;
-            }else{
-                for (G4int k = 0; k<2; k++) {
-                    G4int til_sign = k ? -1 : 1;
-                    til_name = mod_id + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Scintillator" + std::to_string(k);
-                    fibre_name = mod_id + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Fibre" + std::to_string(k);
-                    tyvek_name = mod_id + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Tyvek" + std::to_string(k);
-                    tilLogTemp = DetectorConstruction::fLogTile(til_name, til_mat , til_col, tilGeom, til_thk, til_sign, hole_r, hole_x, hole_y);
+            } else {
+                if (!b_split_phi) {
+                    // match the outer edges of the translated split halves exactly.
+                    tilGeom->SetDHor_b(true, tilGeom->GetDHor_b() + inner_gap);
+                    tilGeom->SetDHor_t(true, tilGeom->GetDHor_t() + inner_gap);
+                    tilGeom->SetDHor_mid();
+                }
+                for (G4int k = 0; k < (b_split_phi ? 2 : 1); k++) {
+                    G4int til_sign = b_split_phi ? (k ? -1 : 1) : 0;
+                    G4String suffix = b_split_phi ? std::to_string(k) : "";
+                    til_name = mod_id + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Scintillator" + suffix;
+                    fibre_name = mod_id + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Fibre" + suffix;
+                    tyvek_name = mod_id + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Tyvek" + suffix;
+                    tilLogTemp = DetectorConstruction::fLogTile(til_name, til_mat, til_col, tilGeom, til_thk, til_sign, hole_r, hole_x, hole_y);
                     pos_temp = G4ThreeVector(til_sign*inner_gap/2, til_transv(i), til_r_rel);
                     new G4PVPlacement(nullptr, pos_temp, tilLogTemp, til_name, modEnvLog, false, 2*(i*n_layers+j)+k);
-                    sciLogs[q_sci] = tilLogTemp;
-                    fibreLogs[q_sci++] = DetectorConstruction::fLogPlaceFibreCirc(fibre_name, mat_fibre, col_fibre, tilGeom, modEnvLog, fibre_r, 0, l_fibre_extra, pos_temp, nullptr, til_sign);
-                    tyvekLogs[q_sci++] = DetectorConstruction::fLogPlaceTyvekSleeve(tyvek_name, mat_tyvek, col_tyvek, tilGeom, modEnvLog, til_thk, tyvek_thk, pos_temp, nullptr, til_sign);
+                    sciLogs[q_sci++] = tilLogTemp;
+                    fibreLogs[q_fibre++] = DetectorConstruction::fLogPlaceFibreCirc(fibre_name, mat_fibre, col_fibre, tilGeom, modEnvLog, fibre_r, 0, l_fibre_extra, pos_temp, nullptr, til_sign);
+                    tyvekLogs[q_tyvek++] = DetectorConstruction::fLogPlaceTyvekSleeve(tyvek_name, mat_tyvek, col_tyvek, tilGeom, modEnvLog, til_thk, tyvek_thk, pos_temp, nullptr, til_sign);
                 }
             }
             tilGeom->RmHorGaps();
@@ -677,9 +685,10 @@ void DetectorConstruction::fullTileCalModule::CreateAllSDs(
                 else if (b_cell_ro) {AttachVolumeEDepSD(spc_name, cellSDs[j][iperiod]);}
                 else if (!b_scinti_ro_only) {SetVolumeEDepSD(spc_name);}
             } else {
-                for (G4int k = 0; k < 2; k++) {
-                    G4String sci_name = mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Scintillator" + std::to_string(k);
-                    G4String fibre_name = mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Fibre" + std::to_string(k);
+                for (G4int k = 0; k < (b_split_phi ? 2 : 1); k++) {
+                    G4String suffix = b_split_phi ? std::to_string(k) : "";
+                    G4String sci_name = mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Scintillator" + suffix;
+                    G4String fibre_name = mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Fibre" + suffix;
                     if (b_total_ro) {
                         AttachVolumeEDepSD(sci_name, coarseSD);
                         AttachVolumeEDepSD(fibre_name, coarseSD);
@@ -756,10 +765,11 @@ void DetectorConstruction::fullTileCalModule::CreateNtupleColumns(
                         analysis->CreateNtupleDColumn("Edep_GeV_" + mod_prefix + "_L" + Id(j) + "_P" + Id(iperiod) + "_Spacer");
                     }
                 } else {
-                    for (G4int k = 0; k < 2; k++) {
-                        analysis->CreateNtupleDColumn("Edep_GeV_" + mod_prefix + "_L" + Id(j) + "_P" + Id(iperiod) + "_Scintillator" + std::to_string(k));
+                    for (G4int k = 0; k < (b_split_phi ? 2 : 1); k++) {
+                        G4String suffix = b_split_phi ? std::to_string(k) : "";
+                        analysis->CreateNtupleDColumn("Edep_GeV_" + mod_prefix + "_L" + Id(j) + "_P" + Id(iperiod) + "_Scintillator" + suffix);
                         if (!b_scinti_ro_only) {
-                            analysis->CreateNtupleDColumn("Edep_GeV_" + mod_prefix + "_L" + Id(j) + "_P" + Id(iperiod) + "_Fibre" + std::to_string(k));
+                            analysis->CreateNtupleDColumn("Edep_GeV_" + mod_prefix + "_L" + Id(j) + "_P" + Id(iperiod) + "_Fibre" + suffix);
                         }
                     }
                 }
@@ -801,6 +811,13 @@ G4int DetectorConstruction::fullTileCalModule::FillNtupleColumns(
         G4double eDep = GetVolumeEDep(volumeName, -1. * GeV);
         analysis->FillNtupleDColumn(0, col, eDep / GeV);
         return ++col;
+    };
+
+    auto FillSupportEDep = [analysis, FillVolumeEDep, this](G4int col, const G4String& volumeName) {
+        if (b_place_support) {return FillVolumeEDep(col, volumeName);}
+        // Keep the existing missing-volume sentinel without querying an unregistered collection.
+        analysis->FillNtupleDColumn(0, col, -1.);
+        return col + 1;
     };
 
     auto GetEntryKineticEnergy = [sdm, hcofEvent](const G4String& volumeName, const G4double missingValue) {
@@ -869,10 +886,11 @@ G4int DetectorConstruction::fullTileCalModule::FillNtupleColumns(
                         eDep += GetVolumeEDep(mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Spacer", 0.);
                     }
                 } else {
-                    for (G4int k = 0; k < 2; k++) {
-                        eDep += GetVolumeEDep(mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Scintillator" + std::to_string(k), 0.);
+                    for (G4int k = 0; k < (b_split_phi ? 2 : 1); k++) {
+                        G4String suffix = b_split_phi ? std::to_string(k) : "";
+                        eDep += GetVolumeEDep(mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Scintillator" + suffix, 0.);
                         if (!b_scinti_ro_only) {
-                            eDep += GetVolumeEDep(mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Fibre" + std::to_string(k), 0.);
+                            eDep += GetVolumeEDep(mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Fibre" + suffix, 0.);
                         }
                     }
                 }
@@ -888,20 +906,20 @@ G4int DetectorConstruction::fullTileCalModule::FillNtupleColumns(
 
     if (b_total_ro) {
         col = FillVolumeEDep(col, mod_prefix + "_Total");
-        col = FillVolumeEDep(col, mod_prefix + "_Front");
-        col = FillVolumeEDep(col, mod_prefix + "_Back");
-        col = FillVolumeEDep(col, mod_prefix + "_Side0");
-        col = FillVolumeEDep(col, mod_prefix + "_Side1");
+        col = FillSupportEDep(col, mod_prefix + "_Front");
+        col = FillSupportEDep(col, mod_prefix + "_Back");
+        col = FillSupportEDep(col, mod_prefix + "_Side0");
+        col = FillSupportEDep(col, mod_prefix + "_Side1");
         return col;
     }
 
     G4double moduleEDep = SumModuleEDep(mod_prefix);
     analysis->FillNtupleDColumn(0, col++, moduleEDep / GeV);
 
-    col = FillVolumeEDep(col, mod_prefix + "_Front");
-    col = FillVolumeEDep(col, mod_prefix + "_Back");
-    col = FillVolumeEDep(col, mod_prefix + "_Side0");
-    col = FillVolumeEDep(col, mod_prefix + "_Side1");
+    col = FillSupportEDep(col, mod_prefix + "_Front");
+    col = FillSupportEDep(col, mod_prefix + "_Back");
+    col = FillSupportEDep(col, mod_prefix + "_Side0");
+    col = FillSupportEDep(col, mod_prefix + "_Side1");
 
     if (b_cell_ro) {
         for (G4int j = 0; j < n_layers; j++) {
@@ -932,10 +950,11 @@ G4int DetectorConstruction::fullTileCalModule::FillNtupleColumns(
                     col = FillVolumeEDep(col, mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Spacer");
                 }
             } else {
-                for (G4int k = 0; k < 2; k++) {
-                    col = FillVolumeEDep(col, mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Scintillator" + std::to_string(k));
+                for (G4int k = 0; k < (b_split_phi ? 2 : 1); k++) {
+                    G4String suffix = b_split_phi ? std::to_string(k) : "";
+                    col = FillVolumeEDep(col, mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Scintillator" + suffix);
                     if (!b_scinti_ro_only) {
-                        col = FillVolumeEDep(col, mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Fibre" + std::to_string(k));
+                        col = FillVolumeEDep(col, mod_prefix + "_L" + std::to_string(j) + "_P" + std::to_string(iperiod) + "_Fibre" + suffix);
                     }
                 }
             }

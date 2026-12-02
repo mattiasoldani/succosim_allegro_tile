@@ -31,6 +31,7 @@ public:
     G4double StackTranslationY() const { return stack_translation_y; }
     G4double StackTranslationZ() const { return stack_translation_z; }
     G4int CoarseRO() const { return coarse_ro; }
+    G4bool BSplitPhi() const { return b_split_phi; }
     G4bool BPlaceSupport() const { return b_place_support; }
     G4bool BShowInner() const { return b_show_inner; }
     G4bool BShowSupport() const { return b_show_support; }
@@ -57,6 +58,7 @@ private:
     G4double stack_translation_z = 0.;
     G4int coarse_ro = 3;
     G4bool b_place_support = true;
+    G4bool b_split_phi = true;
     G4bool b_show_inner = true;
     G4bool b_show_support = true;
     G4bool b_show_catcher_front_back = false;

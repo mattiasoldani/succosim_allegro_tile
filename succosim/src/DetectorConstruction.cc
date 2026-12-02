@@ -70,7 +70,7 @@ G4VPhysicalVolume* DetectorConstruction::Construct()
     G4Material* mat_catcher = vacuum;
 
     // actual creation and placement of prototype stack
-    fullTileCalModule::ModConfig module_config = {n_periods, n_layers, coarse_ro, b_place_support};
+    fullTileCalModule::ModConfig module_config = {n_periods, n_layers, coarse_ro, b_place_support, custom->BSplitPhi()};
     module_config.mat_passive = mat_passive;
     module_config.mat_support = mat_support;
     module_config.mat_scintillator = mat_scintillator;

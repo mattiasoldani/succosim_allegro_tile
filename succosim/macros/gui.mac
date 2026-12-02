@@ -1,9 +1,11 @@
 # SET - issue custom commands here
 # vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
-/custom/NLayers 13
-/custom/NPeriods 13
+/custom/NLayers 2
+/custom/NPeriods 2
 /custom/NStackedMods 1
-/custom/CoarseRO 3
+/custom/CoarseRO 0
+/custom/BPlaceSupport false
+/custom/BSplitPhi false
 /custom/BShowInner true
 /custom/BShowSupport true
 /custom/BShowCatcherFrontBack false
