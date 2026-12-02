@@ -40,3 +40,6 @@ build*/
 
 # references directory
 references/
+
+# misc
+.vscode/
